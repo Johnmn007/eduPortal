@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #0b3c91;
+}
+
+body {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #eef3f8, #d8e6ff);
+  font-family: "Segoe UI", Arial, sans-serif;
+}

@@ -1,0 +1,365 @@
+<script>
+
+/**
+ * Cargar logo institucional
+ */
+google.script.run
+  .withSuccessHandler(function(imagen) {
+
+    document
+      .getElementById("logoInstituto")
+      .src = imagen;
+
+  })
+  .obtenerLogo();
+
+
+/**
+ * Realizar consulta por DNI
+ */
+function consultar() {
+
+  const dni =
+    document
+      .getElementById("dni")
+      .value
+      .trim();
+
+  const resultado =
+    document.getElementById("resultado");
+
+
+  // Validar DNI
+  if (dni.length !== 8) {
+
+    resultado.innerHTML = `
+
+      <div class="alert alert-warning">
+
+        <i class="bi bi-exclamation-triangle"></i>
+
+        Ingrese un DNI válido de 8 dígitos.
+
+      </div>
+
+    `;
+
+    return;
+
+  }
+
+
+  // Mostrar loader
+  mostrarLoader(true);
+
+
+  // Consultar Apps Script
+  google.script.run
+
+    .withSuccessHandler(function(respuesta) {
+
+      mostrarLoader(false);
+
+      mostrarResultado(respuesta);
+
+    })
+
+    .withFailureHandler(function(error) {
+
+      mostrarLoader(false);
+
+      resultado.innerHTML = `
+
+        <div class="alert alert-danger">
+
+          <i class="bi bi-exclamation-triangle"></i>
+
+          ${error.message}
+
+        </div>
+
+      `;
+
+    })
+
+    .buscarAlumno(dni);
+
+}
+
+
+/**
+ * Mostrar resultado del alumno
+ */
+function mostrarResultado(data) {
+
+  const resultado =
+    document.getElementById("resultado");
+
+
+  // Alumno no encontrado
+  if (!data.ok) {
+
+    resultado.innerHTML = `
+
+      <div class="alert alert-danger">
+
+        <i class="bi bi-person-x"></i>
+
+        Alumno no encontrado.
+
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-primary w-100 mt-3"
+        onclick="nuevaConsulta()"
+      >
+
+        <i class="bi bi-arrow-left-circle"></i>
+
+        Nueva consulta
+
+      </button>
+
+    `;
+
+    return;
+
+  }
+
+
+  // Crear filas de cursos
+  let filas = "";
+
+
+  data.cursos.forEach(function(curso) {
+
+    filas += `
+
+      <tr>
+
+        <td>
+          ${curso.curso}
+        </td>
+
+        <td class="text-center">
+          ${curso.nota}
+        </td>
+
+        <td class="text-center">
+
+          ${
+            curso.estado
+
+              ?
+
+              `
+                <span class="badge bg-success">
+                  Aprobado
+                </span>
+              `
+
+              :
+
+              `
+                <span class="badge bg-danger">
+                  Desaprobado
+                </span>
+              `
+          }
+
+        </td>
+
+      </tr>
+
+    `;
+
+  });
+
+
+  // Mostrar información
+  resultado.innerHTML = `
+
+    <div class="card shadow-sm">
+
+      <div class="card-body">
+
+
+        <h5 class="mb-3">
+
+          <i class="bi bi-person-circle"></i>
+
+          ${data.alumno}
+
+        </h5>
+
+
+        <hr>
+
+
+        <p>
+
+          <strong>
+
+            <i class="bi bi-person-vcard"></i>
+
+            DNI:
+
+          </strong>
+
+          ${data.dni}
+
+        </p>
+
+
+        <p>
+
+          <strong>
+
+            <i class="bi bi-mortarboard"></i>
+
+            Ciclo:
+
+          </strong>
+
+          ${data.ciclo}
+
+        </p>
+
+
+        <hr>
+
+
+        <h6 class="mb-3">
+
+          <i class="bi bi-journal-text"></i>
+
+          Cursos y notas
+
+        </h6>
+
+
+        <div class="table-responsive">
+
+          <table class="table table-bordered table-striped">
+
+            <thead class="table-primary">
+
+              <tr>
+
+                <th>
+                  Curso
+                </th>
+
+                <th class="text-center">
+                  Nota
+                </th>
+
+                <th class="text-center">
+                  Estado
+                </th>
+
+              </tr>
+
+            </thead>
+
+
+            <tbody>
+
+              ${filas}
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+
+        <!-- PROMEDIO GENERAL -->
+
+        <div class="alert alert-primary mt-3">
+
+          <strong>
+
+            Promedio general:
+
+          </strong>
+
+          ${data.promedio}
+
+        </div>
+
+
+        <!-- NUEVA CONSULTA -->
+
+        <button
+          type="button"
+          class="btn btn-primary btn-lg w-100 mt-2"
+          onclick="nuevaConsulta()"
+        >
+
+          <i class="bi bi-arrow-left-circle"></i>
+
+          Nueva consulta
+
+        </button>
+
+
+      </div>
+
+    </div>
+
+  `;
+
+}
+
+
+/**
+ * Nueva consulta
+ *
+ * Limpia el resultado anterior,
+ * limpia el DNI y devuelve el formulario
+ * a su estado inicial.
+ */
+function nuevaConsulta() {
+
+  // Limpiar campo DNI
+  document.getElementById("dni").value = "";
+
+
+  // Limpiar resultado
+  document.getElementById("resultado").innerHTML = "";
+
+
+  // Ocultar loader por seguridad
+  mostrarLoader(false);
+
+
+  // Devolver el cursor al campo DNI
+  document.getElementById("dni").focus();
+
+}
+
+
+/**
+ * Mostrar / ocultar loader
+ */
+function mostrarLoader(valor) {
+
+  const loader =
+    document.getElementById("loader");
+
+
+  if (valor) {
+
+    loader.classList.remove("hidden");
+
+  } else {
+
+    loader.classList.add("hidden");
+
+  }
+
+}
+
+</script>

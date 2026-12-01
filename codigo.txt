@@ -1,0 +1,243 @@
+/**
+ * Incluye archivos HTML dentro de otros archivos HTML
+ */
+function include(nombre) {
+
+  return HtmlService
+    .createHtmlOutputFromFile(nombre)
+    .getContent();
+
+}
+
+
+
+/**
+ * Punto de entrada de la aplicación
+ */
+function doGet() {
+
+  return HtmlService
+    .createTemplateFromFile("index")
+    .evaluate()
+    .setTitle("Sistema Académico IESTP Suiza")
+    .setXFrameOptionsMode(
+      HtmlService.XFrameOptionsMode.ALLOWALL
+    );
+
+}
+
+
+
+/**
+ * Obtiene el logo institucional desde Drive
+ */
+function obtenerLogo() {
+
+  const idLogo = "1_G7k8R4ArRdA5O9UMKKDnvKm1elaDWya";
+
+
+  const archivo = DriveApp
+    .getFileById(idLogo);
+
+
+  const blob = archivo.getBlob();
+
+
+  return "data:"
+    + blob.getContentType()
+    + ";base64,"
+    + Utilities.base64Encode(blob.getBytes());
+
+}
+
+
+
+/**
+ * Consulta de alumno por DNI
+ */
+function buscarAlumno(dni) {
+
+
+  const libro = SpreadsheetApp
+    .getActiveSpreadsheet();
+
+
+
+  const hojas = libro.getSheets();
+
+
+
+  // recorrer todas las hojas de ciclos
+
+  for (let h = 0; h < hojas.length; h++) {
+
+
+    const hoja = hojas[h];
+
+
+    const datos = hoja
+      .getDataRange()
+      .getValues();
+
+
+
+    // ignorar hojas vacías
+
+    if (datos.length <= 1) {
+      continue;
+    }
+
+
+
+    const encabezados = datos[0];
+
+
+
+    // recorrer alumnos
+
+    for (let fila = 1; fila < datos.length; fila++) {
+
+
+
+      const dniHoja = String(datos[fila][0]).trim();
+
+
+
+      if (dniHoja === String(dni).trim()) {
+
+
+
+        let cursos = [];
+
+
+
+        /*
+          Columnas:
+
+          0 = DNI
+          1 = Apellidos y nombres
+          2 en adelante = cursos
+        */
+
+
+        for (let col = 2; col < encabezados.length; col++) {
+
+
+
+          const nombreCurso = encabezados[col];
+
+
+          const nota = Number(datos[fila][col]);
+
+
+
+          if (
+            nombreCurso &&
+            !isNaN(nota)
+          ) {
+
+
+            cursos.push({
+
+              curso: nombreCurso,
+
+              nota: Math.round(nota),
+
+              estado:
+                Math.round(nota) >= 13
+
+            });
+
+
+          }
+
+
+        }
+
+
+
+
+        let suma = 0;
+
+
+
+        cursos.forEach(c => {
+
+          suma += c.nota;
+
+        });
+
+
+
+        const promedio = cursos.length > 0
+
+          ?
+
+          Math.round(
+            suma / cursos.length
+          )
+
+          :
+
+          0;
+
+
+
+
+        return {
+
+
+          ok: true,
+
+
+          dni:
+            datos[fila][0],
+
+
+
+          alumno:
+            datos[fila][1],
+
+
+
+          ciclo:
+            hoja.getName(),
+
+
+
+          cursos: cursos,
+
+
+
+          promedio: promedio,
+
+
+
+          estado:
+            promedio >= 13
+
+
+        };
+
+
+
+      }
+
+
+    }
+
+
+  }
+
+
+
+  return {
+
+
+    ok: false
+
+
+  };
+
+
+}
