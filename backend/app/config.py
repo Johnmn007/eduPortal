@@ -14,6 +14,25 @@ class Settings(BaseSettings):
     session_hours: int = 8
     codigo_longitud: int = 4
     codigo_clave: str = ""
+    cors_origins: str = ""
+    cors_origin_regex: str = ""
+
+    @field_validator("database_url")
+    @classmethod
+    def normalizar_database_url(cls, valor: str) -> str:
+        url = valor.strip()
+        if url.startswith("postgres://"):
+            return "postgresql+asyncpg://" + url[len("postgres://") :]
+        if url.startswith("postgresql://"):
+            return "postgresql+asyncpg://" + url[len("postgresql://") :]
+        return url
+
+    def origenes_cors(self) -> list[str]:
+        return [
+            origen.strip().rstrip("/")
+            for origen in self.cors_origins.split(",")
+            if origen.strip()
+        ]
 
     @field_validator("codigo_clave")
     @classmethod

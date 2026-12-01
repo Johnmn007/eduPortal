@@ -23,7 +23,13 @@ from app.schemas import (
     ResumenCodigos,
     ResumenImportacion,
 )
-from app.seguridad import crear_hash_secreto, esta_bloqueado, verificar_secreto
+from app.seguridad import (
+    crear_hash_secreto,
+    es_peticion_https,
+    esta_bloqueado,
+    obtener_ip_cliente,
+    verificar_secreto,
+)
 from app.servicios.codigos import listar_codigos, renovar_codigos
 from app.servicios.importador import cargar_libro, importar_libro
 
@@ -38,7 +44,7 @@ TAMANO_MAXIMO = 10 * 1024 * 1024
 async def login(
     datos: LoginRequest, request: Request, session: SessionDep
 ) -> JSONResponse:
-    ip = request.client.host if request.client else "desconocida"
+    ip = obtener_ip_cliente(request)
 
     if esta_bloqueado(("login", ip), LIMITE_LOGIN, VENTANA_LOGIN):
         return JSONResponse(
@@ -65,16 +71,22 @@ async def login(
         )
 
     administrador, token = resultado
+    https = es_peticion_https(request)
     respuesta = JSONResponse(
-        content={"ok": True, "autenticado": True, "usuario": administrador.usuario}
+        content={
+            "ok": True,
+            "autenticado": True,
+            "usuario": administrador.usuario,
+            "token": token,
+        }
     )
     respuesta.set_cookie(
         COOKIE_SESION,
         token,
         max_age=settings.session_hours * 3600,
         httponly=True,
-        samesite="lax",
-        secure=request.url.scheme == "https",
+        samesite="none" if https else "lax",
+        secure=https,
         path="/",
     )
     return respuesta
@@ -83,8 +95,14 @@ async def login(
 @router.post("/logout")
 async def logout(request: Request, session: SessionDep, admin: AdminDep):
     await cerrar_sesion(request, session)
+    https = es_peticion_https(request)
     respuesta = JSONResponse(content={"ok": True})
-    respuesta.delete_cookie(COOKIE_SESION, path="/")
+    respuesta.delete_cookie(
+        COOKIE_SESION,
+        path="/",
+        samesite="none" if https else "lax",
+        secure=https,
+    )
     return respuesta
 
 

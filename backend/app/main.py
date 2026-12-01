@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.autenticacion import asegurar_administrador
+from app.config import settings
 from app.database import AsyncSessionLocal
 from app.routers import admin, alumnos
 
@@ -25,10 +26,17 @@ app = FastAPI(
     title="Sistema Académico IESTP Suiza", version="2.0", lifespan=lifespan
 )
 
+origenes_cors = settings.origenes_cors()
+cors_regex = settings.cors_origin_regex.strip() or None
+permite_credenciales = bool(
+    (origenes_cors and "*" not in origenes_cors) or cors_regex
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
+    allow_origins=origenes_cors if (origenes_cors or cors_regex) else ["*"],
+    allow_origin_regex=cors_regex,
+    allow_credentials=permite_credenciales,
     allow_methods=["*"],
     allow_headers=["*"],
 )

@@ -51,10 +51,23 @@ async def asegurar_administrador(session: AsyncSession) -> None:
     await session.commit()
 
 
+def _extraer_token_sesion(request: Request) -> str | None:
+    token = request.cookies.get(COOKIE_SESION)
+    if token:
+        return token
+
+    autorizacion = request.headers.get("authorization", "")
+    esquema, _, credencial = autorizacion.partition(" ")
+    if esquema.lower() == "bearer" and credencial.strip():
+        return credencial.strip()
+
+    return None
+
+
 async def obtener_administrador_sesion(
     request: Request, session: AsyncSession
 ) -> Administrador | None:
-    token = request.cookies.get(COOKIE_SESION)
+    token = _extraer_token_sesion(request)
     if not token:
         return None
 
@@ -118,7 +131,7 @@ async def iniciar_sesion(
 
 
 async def cerrar_sesion(request: Request, session: AsyncSession) -> None:
-    token = request.cookies.get(COOKIE_SESION)
+    token = _extraer_token_sesion(request)
     if token:
         registro = await session.get(Sesion, hash_token(token))
         if registro is not None:

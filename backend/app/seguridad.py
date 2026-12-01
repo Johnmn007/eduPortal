@@ -112,3 +112,19 @@ def registrar_fallo(
 
 def limpiar_intentos(clave: tuple) -> None:
     _intentos.pop(clave, None)
+
+
+def obtener_ip_cliente(request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        primero = forwarded.split(",")[0].strip()
+        if primero:
+            return primero
+    return request.client.host if request.client else "desconocida"
+
+
+def es_peticion_https(request) -> bool:
+    proto = request.headers.get("x-forwarded-proto", "")
+    if proto:
+        return proto.split(",")[0].strip().lower() == "https"
+    return request.url.scheme == "https"

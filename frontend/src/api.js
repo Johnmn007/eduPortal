@@ -1,8 +1,41 @@
+const API_BASE = (import.meta.env?.VITE_API_URL || "").replace(/\/+$/, "");
+const TOKEN_KEY = "admin_session_token";
+
+function leerToken() {
+  if (!API_BASE) return "";
+  try {
+    return window.sessionStorage.getItem(TOKEN_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
+function guardarToken(token) {
+  if (!API_BASE) return;
+  try {
+    if (token) window.sessionStorage.setItem(TOKEN_KEY, token);
+    else window.sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+}
+
 async function solicitar(url, opciones = {}) {
+  const token = leerToken();
+  const headers = { ...opciones.headers };
+
+  if (token && url.startsWith("/api/admin/") && !headers.Authorization) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
   let respuesta;
 
   try {
-    respuesta = await fetch(url, { credentials: "same-origin", ...opciones });
+    respuesta = await fetch(`${API_BASE}${url}`, {
+      credentials: API_BASE ? "include" : "same-origin",
+      ...opciones,
+      headers,
+    });
   } catch {
     throw Object.assign(
       new Error(
@@ -15,6 +48,9 @@ async function solicitar(url, opciones = {}) {
   const data = await respuesta.json().catch(() => null);
 
   if (!respuesta.ok) {
+    if (respuesta.status === 401 && url.startsWith("/api/admin/")) {
+      guardarToken("");
+    }
     throw Object.assign(
       new Error(
         data?.mensaje ?? "No se pudo completar la solicitud. Intente nuevamente."
@@ -46,11 +82,15 @@ export function consultarAlumno(dni, codigo) {
   );
 }
 
-export function adminLogin(usuario, password) {
-  return solicitar(
+export async function adminLogin(usuario, password) {
+  const data = await solicitar(
     "/api/admin/login",
     json({ method: "POST", body: JSON.stringify({ usuario, password }) })
   );
+  if (data.token) {
+    guardarToken(data.token);
+  }
+  return data;
 }
 
 export function adminEstado() {
@@ -78,6 +118,10 @@ export function cambiarPassword(actual, nueva) {
   );
 }
 
-export function adminLogout() {
-  return solicitar("/api/admin/logout", { method: "POST" });
+export async function adminLogout() {
+  try {
+    return await solicitar("/api/admin/logout", { method: "POST" });
+  } finally {
+    guardarToken("");
+  }
 }

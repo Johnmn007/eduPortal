@@ -8,7 +8,12 @@ from app.config import settings
 from app.crud import autenticar_y_buscar
 from app.database import get_session
 from app.schemas import AlumnoResponse, ConsultaRequest, ErrorResponse, NotFoundResponse
-from app.seguridad import esta_bloqueado, limpiar_intentos, registrar_fallo
+from app.seguridad import (
+    esta_bloqueado,
+    limpiar_intentos,
+    obtener_ip_cliente,
+    registrar_fallo,
+)
 
 router = APIRouter(prefix="/api", tags=["alumnos"])
 
@@ -30,7 +35,7 @@ MENSAJE_BLOQUEO = "Demasiados intentos. Intente nuevamente en unos minutos."
 async def consultar(
     datos: ConsultaRequest, request: Request, response: Response, session: SessionDep
 ):
-    ip = request.client.host if request.client else "desconocida"
+    ip = obtener_ip_cliente(request)
     clave = ("consulta", ip, datos.dni)
 
     if esta_bloqueado(clave):
